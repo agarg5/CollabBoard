@@ -13,12 +13,14 @@ interface UiState {
   chatPanelOpen: boolean
   chatMessages: ChatMessage[]
   showAccountSettings: boolean
+  exportMode: boolean
   setTool: (tool: UiState['tool']) => void
   setStagePosition: (pos: { x: number; y: number }) => void
   setStageScale: (scale: number) => void
   setEditingId: (id: string | null) => void
   setChatPanelOpen: (open: boolean) => void
   addChatMessage: (message: ChatMessage) => void
+  setExportMode: (exportMode: boolean) => void
   setShowAccountSettings: (show: boolean) => void
 }
 
@@ -30,12 +32,14 @@ export const useUiStore = create<UiState>((set) => ({
   chatPanelOpen: false,
   chatMessages: [],
   showAccountSettings: false,
+  exportMode: false,
   setTool: (tool) => set({ tool }),
   setStagePosition: (stagePosition) => set({ stagePosition }),
   setStageScale: (stageScale) => set({ stageScale }),
   setEditingId: (editingId) => set({ editingId }),
   setChatPanelOpen: (chatPanelOpen) => set({ chatPanelOpen }),
   addChatMessage: (message) => set((s) => ({ chatMessages: [...s.chatMessages, message] })),
+  setExportMode: (exportMode) => set({ exportMode }),
   setShowAccountSettings: (showAccountSettings) => set({ showAccountSettings }),
 }))
 
