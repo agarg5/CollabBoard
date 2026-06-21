@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { useBoardStore } from '../../store/boardStore'
 import { useBoardListStore } from '../../store/boardListStore'
 import { useUiStore } from '../../store/uiStore'
@@ -6,6 +6,7 @@ import { getValidUserId } from '../../store/authStore'
 import { patchObject, deleteObject, insertObject } from '../../lib/boardSync'
 import { trackDelete, trackBatchCreate, trackBatchUpdate } from '../../hooks/useUndoRedo'
 import { exportBoardJson, parseBoardJson } from '../../lib/boardJson'
+import { exportToPNG, exportToPDF } from '../../lib/boardExport'
 import type { BoardObject } from '../../types/board'
 
 const STICKY_COLORS = [
@@ -52,6 +53,111 @@ function getMultiSelectColorInfo(selectedIds: string[], objects: BoardObject[]) 
   }
 
   return null
+}
+
+function ExportMenu({ onExportJson }: { onExportJson: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open])
+
+  async function handleExportPNG(transparent: boolean, pixelRatio: number) {
+    setExporting(true)
+    setOpen(false)
+    try {
+      await exportToPNG({ transparent, pixelRatio })
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function handleExportPDF() {
+    setExporting(true)
+    setOpen(false)
+    try {
+      await exportToPDF()
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        title="Export board"
+        aria-label="Export board"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen(!open)}
+        disabled={exporting}
+        className="px-2 py-1.5 rounded text-sm cursor-pointer transition-colors hover:bg-gray-100 disabled:opacity-50"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 10v3h10v-3M8 2v8m-3-3l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-1 w-52 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50"
+        >
+          <button
+            role="menuitem"
+            onClick={() => handleExportPNG(false, 1)}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            PNG
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => handleExportPNG(false, 2)}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            PNG (2× HD)
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => handleExportPNG(true, 1)}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            PNG (Transparent)
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => handleExportPNG(true, 2)}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            PNG (Transparent, 2×)
+          </button>
+          <button
+            role="menuitem"
+            onClick={handleExportPDF}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            PDF
+          </button>
+          <div className="border-t border-gray-200 my-1" />
+          <button
+            role="menuitem"
+            onClick={() => { onExportJson(); setOpen(false) }}
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+          >
+            JSON
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function Toolbar() {
@@ -478,16 +584,7 @@ export function Toolbar() {
 
       <div className="ml-auto flex items-center">
         <div className="w-px h-6 bg-gray-300 mx-1" role="separator" />
-        <button
-          title="Export board as JSON"
-          aria-label="Export board as JSON"
-          onClick={handleExport}
-          className="px-2 py-1.5 rounded text-sm cursor-pointer transition-colors hover:bg-gray-100"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 10v3h10v-3M8 2v8m-3-3l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <ExportMenu onExportJson={handleExport} />
         <button
           title="Import board from JSON"
           aria-label="Import board from JSON"

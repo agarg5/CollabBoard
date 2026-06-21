@@ -17,7 +17,10 @@ export function useVisibleObjects({ stageWidth, stageHeight }: UseVisibleObjects
   const stagePosition = useUiStore((s) => s.stagePosition)
   const stageScale = useUiStore((s) => s.stageScale)
 
+  const exportMode = useUiStore((s) => s.exportMode)
+
   return useMemo(() => {
+    if (exportMode) return objects
     if (stageWidth === 0 || stageHeight === 0) return objects
 
     // Compute visible viewport in world coordinates (padding applied in screen pixels)
@@ -105,5 +108,5 @@ export function useVisibleObjects({ stageWidth, stageHeight }: UseVisibleObjects
     }
 
     return [...visibleNonConnectors, ...visibleConnectors]
-  }, [objects, selectedIds, editingId, stagePosition, stageScale, stageWidth, stageHeight])
+  }, [objects, selectedIds, editingId, stagePosition, stageScale, stageWidth, stageHeight, exportMode])
 }
